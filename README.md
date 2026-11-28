@@ -19,7 +19,7 @@ git push origin v1.31.9.1
 
 ## Deploying the build on a Debian 13 server
 
-The tarball contains `/usr/local/openresty` plus the ModSecurity v3 library (`libmodsecurity`), built on Debian 13. These steps assume a clean Debian 13 (trixie) installation.
+The tarball contains `/usr/local/openresty` plus the ModSecurity v3 library (installed under `/usr/local/modsecurity/lib`), built on Debian 13. These steps assume a clean Debian 13 (trixie) installation.
 
 ### 1. Install runtime dependencies
 
@@ -53,7 +53,7 @@ tar -C / -xzf openresty-1.31.9.1-linux-x86_64.tar.gz
 ### 4. Register the ModSecurity library
 
 ```bash
-echo "/usr/local/lib" > /etc/ld.so.conf.d/modsecurity.conf
+echo "/usr/local/modsecurity/lib" > /etc/ld.so.conf.d/modsecurity.conf
 ldconfig
 ```
 

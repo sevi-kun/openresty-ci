@@ -95,12 +95,7 @@ if [ "$PACKAGE" = "1" ]; then
     mkdir -p "$OUTPUT_DIR"
     tar -C / -czf "$OUTPUT_DIR/openresty-$OPENRESTY_VERSION-linux-x86_64.tar.gz" \
         usr/local/openresty \
-        usr/local/lib/libmodsecurity.so* \
-        usr/local/lib/pkgconfig/modsecurity.pc \
-        usr/local/include/modsecurity \
-        2>/dev/null || \
-    tar -C / -czf "$OUTPUT_DIR/openresty-$OPENRESTY_VERSION-linux-x86_64.tar.gz" \
-        usr/local/openresty usr/local/lib/libmodsecurity.so*
+        usr/local/modsecurity
     echo "Package written to $OUTPUT_DIR/openresty-$OPENRESTY_VERSION-linux-x86_64.tar.gz"
     echo "DONE (package mode)"
     exit 0

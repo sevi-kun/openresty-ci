@@ -104,7 +104,7 @@ The OWASP Core Rule Set can be downloaded from [coreruleset.org](https://corerul
 
 ## Upgrading an existing installation
 
-This replaces a previous build in `/usr/local/openresty` in place. Configs, certs and Lua files live under `usr/local/openresty/nginx/`, which the tarball also contains — **back them up first**, they are the same paths the new tarball extracts over.
+This replaces a previous build in `/usr/local/openresty` in place. **Do not extract the tarball's `nginx/conf` over your own config**: it contains the stock `nginx.conf`, which would overwrite your customized one and leave you serving the default page. Your `sites-*`, `snippets/`, `ssl/`, `lua/` and `modsec/` files are not part of the tarball, so they are never touched.
 
 The examples below upgrade to `v1.31.9.1`; substitute the version you want.
 
@@ -125,12 +125,21 @@ tar -C / -czf /root/openresty-previous-backup.tar.gz usr/local/openresty
 cp -a /usr/local/openresty/nginx/conf /root/openresty-conf-backup
 ```
 
-### 3. Extract the new build and register libmodsecurity
+### 3. Extract the new build (keeping your config) and register libmodsecurity
 
 ```bash
-tar -C / -xzf openresty-${VERSION}-linux-x86_64.tar.gz
+tar -C / -xzf openresty-${VERSION}-linux-x86_64.tar.gz \
+    --exclude='usr/local/openresty/nginx/conf'
 echo "/usr/local/modsecurity/lib" > /etc/ld.so.conf.d/modsecurity.conf
 ldconfig
+```
+
+The `--exclude` keeps your `nginx.conf` and everything in `conf/` (new stock configs ship as `*.conf.default` and can be compared manually if ever needed).
+
+If you already overwrote `nginx.conf` by extracting without the exclude, restore it:
+
+```bash
+cp /root/openresty-conf-backup/nginx.conf /usr/local/openresty/nginx/conf/nginx.conf
 ```
 
 ModSecurity v3.0.17 and later install to `/usr/local/modsecurity/lib` (older builds used `/usr/local/lib`). If your old install created an ldconfig entry pointing at `/usr/local/lib` under a *different* filename, remove it so the stale path does not shadow the new library.
@@ -141,6 +150,7 @@ ModSecurity v3.0.17 and later install to `/usr/local/modsecurity/lib` (older bui
 /usr/local/openresty/bin/openresty -t
 systemctl start openresty
 openresty -V    # should report the new version
+openresty -T | head   # sanity check: your config, not the stock default page one
 journalctl -u openresty -e    # check for startup warnings
 ```
 

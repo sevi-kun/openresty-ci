@@ -1,0 +1,58 @@
+name: Build OpenResty
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  OPENRESTY_VERSION: "1.31.9.1"
+
+jobs:
+  build:
+    name: Build on Debian 13 (trixie)
+    runs-on: ubuntu-latest
+    container:
+      image: debian:trixie
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build OpenResty with Naxsi and ModSecurity
+        env:
+          PACKAGE: "1"
+          OUTPUT_DIR: /github/workspace/dist
+        run: |
+          bash scripts/build_openresty.sh
+          sha256sum /github/workspace/dist/openresty-${OPENRESTY_VERSION}-linux-x86_64.tar.gz \
+            > /github/workspace/dist/openresty-${OPENRESTY_VERSION}-linux-x86_64.tar.gz.sha256
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openresty-${{ env.OPENRESTY_VERSION }}-linux-x86_64
+          path: dist/openresty-*.tar.gz*
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: openresty-${{ env.OPENRESTY_VERSION }}-linux-x86_64
+          path: dist
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

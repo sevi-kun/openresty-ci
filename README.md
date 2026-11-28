@@ -102,13 +102,58 @@ modsecurity_rules_file /usr/local/openresty/nginx/conf/modsecurity.conf;
 
 The OWASP Core Rule Set can be downloaded from [coreruleset.org](https://coreruleset.org/) and referenced from `modsecurity.conf`.
 
-## Upgrading
+## Upgrading an existing installation
 
-Re-download the new tarball, then:
+This replaces a previous build in `/usr/local/openresty` in place. Configs, certs and Lua files live under `usr/local/openresty/nginx/`, which the tarball also contains — **back them up first**, they are the same paths the new tarball extracts over.
+
+The examples below upgrade to `v1.31.9.1`; substitute the version you want.
+
+### 1. Download and verify the new build
+
+```bash
+VERSION=1.31.9.1
+curl -LO https://github.com/sevi-kun/openresty-ci/releases/download/v${VERSION}/openresty-${VERSION}-linux-x86_64.tar.gz
+curl -LO https://github.com/sevi-kun/openresty-ci/releases/download/v${VERSION}/openresty-${VERSION}-linux-x86_64.tar.gz.sha256
+sha256sum -c openresty-${VERSION}-linux-x86_64.tar.gz.sha256
+```
+
+### 2. Back up the current install and config
 
 ```bash
 systemctl stop openresty
-tar -C / -xzf openresty-<newversion>-linux-x86_64.tar.gz
+tar -C / -czf /root/openresty-previous-backup.tar.gz usr/local/openresty
+cp -a /usr/local/openresty/nginx/conf /root/openresty-conf-backup
+```
+
+### 3. Extract the new build and register libmodsecurity
+
+```bash
+tar -C / -xzf openresty-${VERSION}-linux-x86_64.tar.gz
+echo "/usr/local/modsecurity/lib" > /etc/ld.so.conf.d/modsecurity.conf
+ldconfig
+```
+
+ModSecurity v3.0.17 and later install to `/usr/local/modsecurity/lib` (older builds used `/usr/local/lib`). If your old install created an ldconfig entry pointing at `/usr/local/lib` under a *different* filename, remove it so the stale path does not shadow the new library.
+
+### 4. Test the config and restart
+
+```bash
 /usr/local/openresty/bin/openresty -t
 systemctl start openresty
+openresty -V    # should report the new version
+journalctl -u openresty -e    # check for startup warnings
 ```
+
+Existing `load_module` lines for Naxsi and ModSecurity keep working: both are still dynamic modules built with `--with-compat`.
+
+### 5. Roll back if needed
+
+```bash
+systemctl stop openresty
+tar -C / -xzf /root/openresty-previous-backup.tar.gz
+systemctl start openresty
+```
+
+## Fixing release checksums
+
+If a release ever ships a `.sha256` file that contains an absolute CI path instead of a bare filename, run the **Fix release checksums** workflow (Actions → *Fix release checksums* → Run workflow with the tag) to regenerate and re-upload the checksum assets.

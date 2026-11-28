@@ -24,11 +24,11 @@ jobs:
       - name: Build OpenResty with Naxsi and ModSecurity
         env:
           PACKAGE: "1"
-          OUTPUT_DIR: /github/workspace/dist
+          OUTPUT_DIR: dist
         run: |
           bash scripts/build_openresty.sh
-          sha256sum /github/workspace/dist/openresty-${OPENRESTY_VERSION}-linux-x86_64.tar.gz \
-            > /github/workspace/dist/openresty-${OPENRESTY_VERSION}-linux-x86_64.tar.gz.sha256
+          sha256sum dist/openresty-${OPENRESTY_VERSION}-linux-x86_64.tar.gz \
+            > dist/openresty-${OPENRESTY_VERSION}-linux-x86_64.tar.gz.sha256
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
